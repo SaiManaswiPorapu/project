@@ -1,17 +1,19 @@
 {
-  "name": "manaswi",
-  "version": "1.0.0",
+  "name": "blockchain-voting-system",
+  "version": "2.0.0",
   "main": "server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js"
   },
-  "keywords": [],
+  "keywords": ["blockchain", "voting", "ethereum", "smart-contract"],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Secure voting system using blockchain and smart contracts",
   "dependencies": {
     "express": "^5.1.0",
-    "mongoose": "^8.13.2"
+    "web3": "^1.10.0",
+    "dotenv": "^16.0.3",
+    "body-parser": "^1.20.2"
   }
 }

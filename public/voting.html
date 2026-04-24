@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blockchain Voting System</title>
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 20px 0;
+    }
+    .card {
+      border: none;
+      border-radius: 15px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+      margin-bottom: 20px;
+    }
+    .card-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 15px 15px 0 0;
+      padding: 20px;
+      font-weight: 600;
+      font-size: 18px;
+    }
+    .btn-vote {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      color: white;
+      border-radius: 8px;
+      padding: 10px 20px;
+      transition: transform 0.2s;
+    }
+    .btn-vote:hover {
+      transform: scale(1.05);
+      color: white;
+      background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    }
+    .proposal-item {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border-left: 4px solid #667eea;
+    }
+    .vote-count {
+      background: #667eea;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+    .tab-content {
+      background: white;
+      padding: 25px;
+      border-radius: 0 0 15px 15px;
+    }
+    .nav-tabs .nav-link.active {
+      background: white;
+      color: #667eea;
+      border-color: #667eea;
+      font-weight: 600;
+    }
+    .nav-tabs .nav-link {
+      color: #666;
+      border-radius: 8px 8px 0 0;
+    }
+    .blockchain-status {
+      background: #e7f3ff;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border-left: 4px solid #2196F3;
+    }
+    .tx-hash {
+      word-break: break-all;
+      font-family: monospace;
+      font-size: 12px;
+      background: #f0f0f0;
+      padding: 8px;
+      border-radius: 5px;
+      margin-top: 10px;
+    }
+    .result-bar {
+      display: flex;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    .result-name {
+      min-width: 150px;
+      font-weight: 600;
+    }
+    .progress {
+      flex: 1;
+      height: 30px;
+      margin: 0 15px;
+      background: #e0e0e0;
+      border-radius: 15px;
+    }
+    .progress-bar {
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .winner-badge {
+      background: #ffc107;
+      color: #333;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .success-message {
+      background: #d4edda;
+      color: #155724;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      display: none;
+    }
+    .error-message {
+      background: #f8d7da;
+      color: #721c24;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="card-header text-center">
+        🗳️ Blockchain Voting System
+      </div>
+      
+      <div class="blockchain-status" id="blockchainStatus">
+        <small>
+          <strong>Network Status:</strong> Loading... | 
+          <strong>Block:</strong> <span id="blockNumber">--</span> | 
+          <strong>Contract:</strong> <span id="contractAddr" style="font-family: monospace; font-size: 11px;">Loading...</span>
+        </small>
+      </div>
+
+      <ul class="nav nav-tabs" role="tablist" style="background: white; border-bottom: 2px solid #667eea; padding: 0 25px;">
+        <li class="nav-item">
+          <a class="nav-link active" id="vote-tab" data-toggle="tab" href="#vote" role="tab">🗳️ Vote Now</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" id="add-tab" data-toggle="tab" href="#add" role="tab">➕ Add Proposal</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" id="results-tab" data-toggle="tab" href="#results" role="tab">📊 Results</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" id="voters-tab" data-toggle="tab" href="#voters" role="tab">👥 Voters</a>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- Vote Tab -->
+        <div class="tab-pane fade show active" id="vote" role="tabpanel">
+          <h5 class="mb-4">Cast Your Vote</h5>
+          <div id="proposalsList"></div>
+          <div id="voteMessage" class="success-message"></div>
+          <div id="voteError" class="error-message"></div>
+        </div>
+
+        <!-- Add Proposal Tab -->
+        <div class="tab-pane fade" id="add" role="tabpanel">
+          <h5 class="mb-4">Create New Proposal</h5>
+          <form id="proposalForm">
+            <div class="form-group">
+              <label for="proposalName">Proposal Name:</label>
+              <input type="text" class="form-control" id="proposalName" placeholder="Enter proposal name" required>
+            </div>
+            <button type="submit" class="btn btn-vote">📤 Submit to Blockchain</button>
+          </form>
+          <div id="addMessage" class="success-message"></div>
+          <div id="addError" class="error-message"></div>
+        </div>
+
+        <!-- Results Tab -->
+        <div class="tab-pane fade" id="results" role="tabpanel">
+          <h5 class="mb-4">Live Voting Results (Calculated on Blockchain)</h5>
+          <div id="resultsList"></div>
+          <div id="totalVotes" style="margin-top: 20px; padding: 15px; background: #f0f0f0; border-radius: 8px;">
+            <strong>Total Votes: <span id="totalCount">0</span></strong>
+          </div>
+          <div id="resultsError" class="error-message"></div>
+        </div>
+
+        <!-- Voters Tab -->
+        <div class="tab-pane fade" id="voters" role="tabpanel">
+          <h5 class="mb-4">Registered Voters</h5>
+          <div id="votersList" style="max-height: 400px; overflow-y: auto;"></div>
+          <div id="votersError" class="error-message"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+  
+  <script>
+    // Load blockchain info on page load
+    async function loadBlockchainInfo() {
+      try {
+        const response = await fetch('/api/blockchain-info');
+        const data = await response.json();
+        document.getElementById('blockNumber').textContent = data.blockNumber;
+        document.getElementById('contractAddr').textContent = data.contractAddress.substring(0, 15) + '...';
+      } catch (err) {
+        console.error('Error loading blockchain info:', err);
+      }
+    }
+
+    // Load proposals
+    async function loadProposals() {
+      try {
+        const response = await fetch('/api/proposals');
+        const proposals = await response.json();
+        const container = document.getElementById('proposalsList');
+        container.innerHTML = '';
+        
+        if (proposals.length === 0) {
+          container.innerHTML = '<p class="text-muted">No proposals yet. Create one!</p>';
+          return;
+        }
+
+        proposals.forEach(proposal => {
+          const div = document.createElement('div');
+          div.className = 'proposal-item';
+          div.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong>${proposal.name}</strong>
+                <span class="vote-count ml-3">${proposal.votes} votes</span>
+              </div>
+              <button class="btn btn-vote btn-sm" onclick="castVote(${proposal.id})">Vote</button>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      } catch (err) {
+        console.error('Error loading proposals:', err);
+      }
+    }
+
+    // Cast vote
+    async function castVote(proposalId) {
+      try {
+        const response = await fetch('/api/vote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ proposalId })
+        });
+        
+        const data = await response.json();
+        const messageDiv = document.getElementById('voteMessage');
+        const errorDiv = document.getElementById('voteError');
+        
+        if (response.ok) {
+          messageDiv.style.display = 'block';
+          messageDiv.innerHTML = `
+            ✅ Vote cast successfully!<br>
+            <strong>TX Hash:</strong>
+            <div class="tx-hash">${data.transactionHash}</div>
+          `;
+          errorDiv.style.display = 'none';
+          loadProposals();
+          loadResults();
+        } else {
+          errorDiv.style.display = 'block';
+          errorDiv.innerHTML = `❌ Error: ${data.error} - ${data.details}`;
+          messageDiv.style.display = 'none';
+        }
+      } catch (err) {
+        document.getElementById('voteError').style.display = 'block';
+        document.getElementById('voteError').innerHTML = `❌ Error: ${err.message}`;
+      }
+    }
+
+    // Add proposal
+    document.getElementById('proposalForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const proposalName = document.getElementById('proposalName').value;
+      
+      try {
+        const response = await fetch('/api/proposals', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ proposalName })
+        });
+        
+        const data = await response.json();
+        const messageDiv = document.getElementById('addMessage');
+        const errorDiv = document.getElementById('addError');
+        
+        if (response.ok) {
+          messageDiv.style.display = 'block';
+          messageDiv.innerHTML = `
+            ✅ Proposal added to blockchain!<br>
+            <strong>TX Hash:</strong>
+            <div class="tx-hash">${data.transactionHash}</div>
+            <strong>Block #:</strong> ${data.blockNumber}
+          `;
+          errorDiv.style.display = 'none';
+          document.getElementById('proposalForm').reset();
+          loadProposals();
+        } else {
+          errorDiv.style.display = 'block';
+          errorDiv.innerHTML = `❌ Error: ${data.error}`;
+          messageDiv.style.display = 'none';
+        }
+      } catch (err) {
+        document.getElementById('addError').style.display = 'block';
+        document.getElementById('addError').innerHTML = `❌ Error: ${err.message}`;
+      }
+    });
+
+    // Load results
+    async function loadResults() {
+      try {
+        const response = await fetch('/api/results');
+        const data = await response.json();
+        const container = document.getElementById('resultsList');
+        container.innerHTML = '';
+        
+        document.getElementById('totalCount').textContent = data.totalVotes;
+        
+        if (data.results.length === 0) {
+          container.innerHTML = '<p class="text-muted">No results yet.</p>';
+          return;
+        }
+
+        data.results.forEach(result => {
+          const votePercentage = data.totalVotes > 0 ? (result.votes / data.totalVotes * 100) : 0;
+          const div = document.createElement('div');
+          div.className = 'result-bar';
+          div.innerHTML = `
+            <div class="result-name">${result.name}</div>
+            <div class="progress">
+              <div class="progress-bar" style="width: ${votePercentage}%;">
+                ${votePercentage.toFixed(1)}%
+              </div>
+            </div>
+            <div style="min-width: 80px;">
+              <strong>${result.votes} votes</strong>
+              ${result.isWinner && data.totalVotes > 0 ? '<span class="winner-badge">🏆 WINNING</span>' : ''}
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      } catch (err) {
+        document.getElementById('resultsError').style.display = 'block';
+        document.getElementById('resultsError').innerHTML = `❌ Error loading results: ${err.message}`;
+      }
+    }
+
+    // Load voters
+    async function loadVoters() {
+      try {
+        const response = await fetch('/api/voters');
+        const data = await response.json();
+        const container = document.getElementById('votersList');
+        container.innerHTML = '';
+        
+        if (data.voters.length === 0) {
+          container.innerHTML = '<p class="text-muted">No voters yet.</p>';
+          return;
+        }
+
+        data.voters.forEach((voter, index) => {
+          const div = document.createElement('div');
+          div.className = 'proposal-item';
+          div.innerHTML = `
+            <div>
+              <strong>#${index + 1}</strong><br>
+              <code style="font-size: 12px;">${voter}</code>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      } catch (err) {
+        document.getElementById('votersError').style.display = 'block';
+        document.getElementById('votersError').innerHTML = `❌ Error loading voters: ${err.message}`;
+      }
+    }
+
+    // Tab switching
+    document.getElementById('vote-tab').addEventListener('click', () => {
+      loadProposals();
+    });
+
+    document.getElementById('results-tab').addEventListener('click', () => {
+      loadResults();
+    });
+
+    document.getElementById('voters-tab').addEventListener('click', () => {
+      loadVoters();
+    });
+
+    // Initialize on page load
+    window.addEventListener('load', () => {
+      loadBlockchainInfo();
+      loadProposals();
+      loadResults();
+      
+      // Refresh blockchain info every 10 seconds
+      setInterval(loadBlockchainInfo, 10000);
+    });
+  </script>
+</body>
+</html>
